@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmashPoint Tournament Manager</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.0.0/dist/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f4f4f0;
+    --bg-tertiary: #eaeae6;
+    --text-primary: #1a1a1a;
+    --text-secondary: #666;
+    --text-tertiary: #999;
+    --border: rgba(0,0,0,0.12);
+    --border-strong: rgba(0,0,0,0.22);
+    --accent: #E8B84B;
+    --accent-dark: #1a1f2e;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --info-bg: #E6F1FB; --info-text: #0C447C;
+    --success-bg: #EAF3DE; --success-text: #27500A;
+    --danger-bg: #FCEBEB; --danger-text: #791F1F;
+    --warn-bg: #FAEEDA; --warn-text: #633806;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-primary: #1e1e1e;
+      --bg-secondary: #2a2a2a;
+      --bg-tertiary: #333;
+      --text-primary: #f0f0f0;
+      --text-secondary: #aaa;
+      --text-tertiary: #666;
+      --border: rgba(255,255,255,0.1);
+      --border-strong: rgba(255,255,255,0.2);
+      --info-bg: #042C53; --info-text: #85B7EB;
+      --success-bg: #173404; --success-text: #97C459;
+      --danger-bg: #501313; --danger-text: #F09595;
+      --warn-bg: #412402; --warn-text: #EF9F27;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    min-height: 100vh;
+  }
+
+  .app-wrap { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+
+  .header {
+    background: #1a1f2e;
+    color: #fff;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-radius: var(--radius-lg);
+    margin-bottom: 1.5rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+  }
+  .header-icon {
+    width: 48px; height: 48px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; flex-shrink: 0;
+  }
+  .header h1 { font-size: 20px; font-weight: 600; }
+  .header p { font-size: 13px; color: #aab; margin-top: 2px; }
+  .header-right { margin-left: auto; text-align: right; }
+  .header-right .season { font-size: 12px; color: #E8B84B; font-weight: 500; }
+
+  .nav {
+    display: flex; gap: 4px;
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 6px;
+    margin-bottom: 1.5rem;
+    overflow-x: auto;
+  }
+  .nav-btn {
+    padding: 8px 18px; font-size: 13px; font-weight: 500;
+    border: none; background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer; border-radius: var(--radius-md);
+    display: flex; align-items: center; gap: 6px;
+    white-space: nowrap; transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .nav-btn.active { background: #1a1f2e; color: #fff; }
+  .nav-btn:hover:not(.active) { background: var(--bg-secondary); color: var(--text-primary); }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 1.5rem; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media(max-width:700px){ .grid-4{grid-template-columns:1fr 1fr;} .grid-2{grid-template-columns:1fr;} }
+
+  .metric {
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 1rem;
+  }
+  .metric-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .metric-value { font-size: 26px; font-weight: 600; color: var(--text-primary); }
+  .metric-sub { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
+
+  .card {
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1rem;
+    padding-bottom: 10px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .card-title { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 10px; border-radius: 100px;
+    font-size: 11px; font-weight: 600;
+  }
+  .badge-gold { background: #FFF3C4; color: #92600A; }
+  .badge-info { background: var(--info-bg); color: var(--info-text); }
+  .badge-success { background: var(--success-bg); color: var(--success-text); }
+  .badge-danger { background: var(--danger-bg); color: var(--danger-text); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn-text); }
+  .badge-gray { background: var(--bg-secondary); color: var(--text-secondary); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px 10px; color: var(--text-secondary); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 0.5px solid var(--border); white-space: nowrap; }
+  td { padding: 10px 10px; border-bottom: 0.5px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg-secondary); }
+
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 12px; flex-shrink: 0;
+  }
+  .player-row { display: flex; align-items: center; gap: 8px; }
+
+  .rank-1 { color: #E8B84B; }
+  .rank-2 { color: #9BA0AA; }
+  .rank-3 { color: #CD7F32; }
+
+  .score-board {
+    background: #1a1f2e;
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    color: #fff;
+    margin-bottom: 1rem;
+  }
+  .score-board .match-title { font-size: 11px; color: #aab; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+  .score-teams { display: flex; align-items: center; justify-content: space-between; }
+  .score-team { flex: 1; }
+  .score-team-name { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .score-team-score { font-size: 42px; font-weight: 700; line-height: 1; color: var(--accent); }
+  .score-vs { font-size: 18px; color: #aab; padding: 0 12px; }
+
+  .form-row { margin-bottom: 1rem; }
+  .form-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 5px; display: block; text-transform: uppercase; letter-spacing: 0.4px; font-weight: 600; }
+  input[type="text"], input[type="number"], input[type="date"], select {
+    width: 100%; padding: 8px 10px; font-size: 14px;
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: inherit;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+  .btn {
+    padding: 8px 16px; font-size: 13px; font-weight: 500;
+    border-radius: var(--radius-md);
+    cursor: pointer; border: 0.5px solid var(--border-strong);
+    background: var(--bg-primary); color: var(--text-primary);
+    transition: all 0.12s; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { background: var(--bg-secondary); }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: #1a1f2e; color: #fff; border-color: #1a1f2e; }
+  .btn-primary:hover { background: #2c3347; }
+  .btn-accent { background: var(--accent); color: #1a1f2e; border-color: var(--accent); font-weight: 600; }
+  .btn-accent:hover { background: #d4a43a; }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn-danger { border-color: var(--danger-text); color: var(--danger-text); background: transparent; }
+  .btn-danger:hover { background: var(--danger-bg); }
+  .btn-full { width: 100%; justify-content: center; }
+
+  .win-bar-wrap { display: flex; gap: 3px; align-items: center; }
+  .win-bar { height: 5px; background: var(--bg-secondary); border-radius: 3px; width: 12px; }
+  .win-bar.win { background: #3B6D11; }
+  .win-bar.loss { background: #E24B4A; }
+
+  .live-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--danger-bg); color: var(--danger-text);
+    padding: 3px 10px; border-radius: 100px; font-size: 11px; font-weight: 600;
+  }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #E24B4A; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .event-card {
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem;
+    margin-bottom: 0.75rem;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .event-date-box {
+    width: 48px; height: 48px;
+    background: #1a1f2e; border-radius: var(--radius-md);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #fff; flex-shrink: 0;
+  }
+  .event-date-day { font-size: 18px; font-weight: 700; line-height: 1; }
+  .event-date-mon { font-size: 9px; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; }
+
+  .score-ctrl { display: flex; gap: 8px; align-items: center; justify-content: center; }
+  .score-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 0.5px solid var(--border-strong);
+    background: var(--bg-primary); cursor: pointer;
+    font-size: 18px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-primary); transition: background 0.1s;
+  }
+  .score-btn:hover { background: var(--bg-secondary); }
+  .score-num { font-size: 34px; font-weight: 700; min-width: 44px; text-align: center; color: var(--accent); }
+
+  .progress-bar { height: 5px; background: var(--bg-secondary); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.3s; }
+
+  .tag { display: inline-block; padding: 2px 8px; border-radius: var(--radius-md); font-size: 11px; background: var(--bg-secondary); color: var(--text-secondary); }
+
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100; padding: 1rem;
+  }
+  .modal {
+    background: var(--bg-primary);
+    border-radius: var(--radius-xl);
+    padding: 1.5rem;
+    width: 100%; max-width: 420px;
+    border: 0.5px solid var(--border-strong);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.2);
+  }
+  .modal h2 { font-size: 16px; font-weight: 600; margin-bottom: 1.25rem; }
+
+  .empty { text-align: center; padding: 2rem; color: var(--text-secondary); font-size: 14px; }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: #1a1f2e; color: #fff;
+    padding: 12px 20px; border-radius: var(--radius-md);
+    font-size: 13px; font-weight: 500;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+    z-index: 200; display: flex; align-items: center; gap: 8px;
+    animation: slideUp 0.2s ease;
+  }
+  @keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+  .footer {
+    text-align: center; padding: 1.5rem;
+    font-size: 12px; color: var(--text-tertiary);
+    margin-top: 1rem;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-wrap">
+
+  <div class="header">
+    <div class="header-icon">🏸</div>
+    <div>
+      <h1>SmashPoint Tournament</h1>
+      <p>Player Management &amp; Live Scoring</p>
+    </div>
+    <div class="header-right">
+      <div class="season">SEASON 2025</div>
+      <div style="font-size:12px;color:#aab;margin-top:2px">Bangkok Open Series</div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="showTab('dashboard',this)"><i class="ti ti-layout-dashboard"></i> Dashboard</button>
+    <button class="nav-btn" onclick="showTab('players',this)"><i class="ti ti-users"></i> Players</button>
+    <button class="nav-btn" onclick="showTab('matches',this)"><i class="ti ti-trophy"></i> Matches</button>
+    <button class="nav-btn" onclick="showTab('rankings',this)"><i class="ti ti-award"></i> Rankings</button>
+    <button class="nav-btn" onclick="showTab('events',this)"><i class="ti ti-calendar"></i> Events</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="tab-dashboard" class="section active">
+    <div class="grid-4" id="dash-metrics"></div>
+    <div class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title"><i class="ti ti-live-view"></i> Live Match</span>
+            <span class="live-badge"><span class="live-dot"></span>Live</span>
+          </div>
+          <div id="dash-live"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title"><i class="ti ti-history"></i> Recent Results</span></div>
+          <div id="dash-recent"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-header"><span class="card-title"><i class="ti ti-award" style="color:var(--accent)"></i> Top Players</span></div>
+          <table>
+            <thead><tr><th>#</th><th>Player</th><th>Country</th><th>Pts</th></tr></thead>
+            <tbody id="dash-top"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title"><i class="ti ti-calendar-event"></i> Upcoming Events</span></div>
+          <div id="dash-events"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLAYERS -->
+  <div id="tab-players" class="section">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><i class="ti ti-users"></i> Player Roster</span>
+        <button class="btn btn-accent btn-sm" onclick="openAddPlayer()"><i class="ti ti-plus"></i> Add Player</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Player</th><th>Country</th><th>Category</th>
+              <th>Played</th><th>W</th><th>L</th><th>Win %</th><th>Points</th><th>Form</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="players-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MATCHES -->
+  <div id="tab-matches" class="section">
+    <div class="grid-2" style="margin-bottom:1rem">
+      <div class="card" style="margin-bottom:0">
+        <div class="card-header"><span class="card-title"><i class="ti ti-sword"></i> New Match</span></div>
+        <div class="form-row">
+          <label class="form-label">Player 1</label>
+          <select id="m-p1"></select>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Player 2</label>
+          <select id="m-p2"></select>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Event</label>
+          <select id="m-event">
+            <option>Bangkok Open</option>
+            <option>Thailand Masters</option>
+            <option>ASEAN Cup</option>
+            <option>Youth Challenge</option>
+            <option>Friendly</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Round</label>
+          <select id="m-round">
+            <option>Group Stage</option>
+            <option>Round of 16</option>
+            <option>Quarter Final</option>
+            <option>Semi Final</option>
+            <option>Final</option>
+          </select>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="startMatch()"><i class="ti ti-player-play"></i> Start Match</button>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-header">
+          <span class="card-title"><i class="ti ti-live-view"></i> Live Scorer</span>
+          <span class="live-badge"><span class="live-dot"></span>Live</span>
+        </div>
+        <div id="live-scorer">
+          <div class="empty"><i class="ti ti-mood-smile" style="font-size:32px;display:block;margin-bottom:8px"></i>Start a match to begin scoring</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><i class="ti ti-list"></i> Match History</span>
+        <span class="badge badge-gray" id="match-count">0 matches</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Event</th><th>Round</th><th>Player 1</th><th>Score</th><th>Player 2</th><th>Winner</th></tr>
+          </thead>
+          <tbody id="matches-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- RANKINGS -->
+  <div id="tab-rankings" class="section">
+    <div class="grid-4" id="rank-metrics" style="margin-bottom:1.5rem"></div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><i class="ti ti-award" style="color:var(--accent)"></i> World Ranking</span>
+        <select id="cat-filter" onchange="renderRankings()" style="width:auto;font-size:12px;padding:5px 10px">
+          <option value="all">All Categories</option>
+          <option value="Men's Singles">Men's Singles</option>
+          <option value="Women's Singles">Women's Singles</option>
+          <option value="Men's Doubles">Men's Doubles</option>
+          <option value="Women's Doubles">Women's Doubles</option>
+          <option value="Mixed Doubles">Mixed Doubles</option>
+        </select>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th><th>Player</th><th>Country</th><th>Category</th>
+              <th>Played</th><th>Won</th><th>Lost</th><th>Win %</th><th>Points</th><th>Form</th>
+            </tr>
+          </thead>
+          <tbody id="rankings-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- EVENTS -->
+  <div id="tab-events" class="section">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+      <h2 style="font-size:16px;font-weight:600">Tournament Events</h2>
+      <button class="btn btn-accent btn-sm" onclick="openAddEvent()"><i class="ti ti-plus"></i> Add Event</button>
+    </div>
+    <div id="events-list"></div>
+  </div>
+
+  <div class="footer">SmashPoint Tournament Manager &copy; 2025 &mdash; All data stored locally in your browser</div>
+</div>
+
+<!-- MODAL -->
+<div id="modal" class="overlay" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal-body"></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" style="display:none"></div>
+
+<script>
+const AVATARS = [
+  ['#EEEDFE','#3C3489'],['#E1F5EE','#085041'],['#FAECE7','#993C1D'],
+  ['#FBEAF0','#72243E'],['#E6F1FB','#0C447C'],['#EAF3DE','#27500A'],
+  ['#FAEEDA','#633806'],['#FCEBEB','#791F1F'],['#F1EFE8','#444441'],
+];
+const av = i => AVATARS[i % AVATARS.length];
+const ini = n => n.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
+const today = () => new Date().toISOString().slice(0,10);
+const wr = p => { const t=p.wins+p.losses; return t ? Math.round(p.wins/t*100) : 0; };
+
+// ─── STATE (localStorage persistence) ─────────────────────────────────────────
+const STORAGE_KEY = 'smashpoint_v2';
+let S = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e){}
+  return defaultState();
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); } catch(e){}
+}
+function defaultState() {
+  return {
+    players: [
+      {id:1,name:'Lee Zhen',country:'🇨🇳 CN',category:"Men's Singles",wins:14,losses:2,points:2100,form:['W','W','W','W','L']},
+      {id:2,name:'Anon Kaewkla',country:'🇹🇭 TH',category:"Men's Singles",wins:12,losses:3,points:1820,form:['W','W','L','W','W']},
+      {id:3,name:'Yui Nakamura',country:'🇯🇵 JP',category:"Women's Singles",wins:11,losses:3,points:1640,form:['W','W','W','L','W']},
+      {id:4,name:'Saravut Decho',country:'🇹🇭 TH',category:"Men's Singles",wins:10,losses:5,points:1560,form:['W','L','W','W','L']},
+      {id:5,name:'Kevin Sanjaya',country:'🇮🇩 ID',category:"Men's Doubles",wins:8,losses:2,points:1480,form:['W','W','L','W','W']},
+      {id:6,name:'Pimchanok S.',country:'🇹🇭 TH',category:"Women's Singles",wins:9,losses:4,points:1350,form:['L','W','W','W','W']},
+      {id:7,name:'Ratchanok I.',country:'🇹🇭 TH',category:"Women's Singles",wins:7,losses:6,points:1100,form:['L','W','L','W','W']},
+      {id:8,name:'Hiroki Mori',country:'🇯🇵 JP',category:"Men's Singles",wins:6,losses:7,points:920,form:['W','L','L','W','L']},
+    ],
+    matches: [
+      {id:1,date:'2025-05-01',event:'Bangkok Open',round:'Semi Final',p1:'Lee Zhen',p2:'Anon Kaewkla',score:'21-18, 21-15',winner:'Lee Zhen'},
+      {id:2,date:'2025-05-02',event:'Bangkok Open',round:'Semi Final',p1:'Yui Nakamura',p2:'Pimchanok S.',score:'21-19, 18-21, 21-17',winner:'Yui Nakamura'},
+      {id:3,date:'2025-05-03',event:'Bangkok Open',round:'Final',p1:'Kevin Sanjaya',p2:'Hiroki Mori',score:'21-12, 21-10',winner:'Kevin Sanjaya'},
+      {id:4,date:'2025-05-04',event:'Thailand Masters',round:'Quarter Final',p1:'Saravut Decho',p2:'Ratchanok I.',score:'21-16, 21-14',winner:'Saravut Decho'},
+      {id:5,date:'2025-05-05',event:'Thailand Masters',round:'Semi Final',p1:'Lee Zhen',p2:'Saravut Decho',score:'21-14, 21-11',winner:'Lee Zhen'},
+    ],
+    events: [
+      {id:1,name:'Bangkok Open',date:'2025-05-01',type:'Open',status:'Completed',players:24,prize:'฿50,000'},
+      {id:2,name:'Thailand Masters',date:'2025-05-10',type:'Masters',status:'Ongoing',players:32,prize:'฿120,000'},
+      {id:3,name:'ASEAN Cup',date:'2025-06-15',type:'International',status:'Upcoming',players:48,prize:'฿250,000'},
+      {id:4,name:'Youth Challenge',date:'2025-07-20',type:'Youth',status:'Upcoming',players:64,prize:'฿30,000'},
+    ],
+    live: null,
+    liveScore: {s1:0, s2:0},
+    nextId: 200,
+  };
+}
+
+// ─── NAV ──────────────────────────────────────────────────────────────────────
+function showTab(tab, btn) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  if(btn) btn.classList.add('active');
+  const renders = {dashboard:renderDashboard,players:renderPlayers,matches:renderMatches,rankings:renderRankings,events:renderEvents};
+  renders[tab]?.();
+}
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+function sorted() { return [...S.players].sort((a,b)=>b.points-a.points); }
+
+function formBars(form) {
+  return (form||[]).map(f=>`<div class="win-bar ${f==='W'?'win':'loss'}"></div>`).join('');
+}
+
+function avatarDiv(name, idx) {
+  const [bg,c] = av(idx);
+  return `<div class="avatar" style="background:${bg};color:${c}">${ini(name)}</div>`;
+}
+
+function toast(msg, icon='ti-check') {
+  const el = document.getElementById('toast');
+  el.innerHTML = `<i class="ti ${icon}"></i> ${msg}`;
+  el.style.display = 'flex';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(()=>{ el.style.display='none'; }, 3000);
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const players = sorted();
+  const totalW = players.reduce((s,p)=>s+p.wins+p.losses,0)/2;
+  document.getElementById('dash-metrics').innerHTML = `
+    <div class="metric"><div class="metric-label">Players</div><div class="metric-value">${S.players.length}</div><div class="metric-sub">Active</div></div>
+    <div class="metric"><div class="metric-label">Matches</div><div class="metric-value">${S.matches.length}</div><div class="metric-sub">This season</div></div>
+    <div class="metric"><div class="metric-label">Events</div><div class="metric-value">${S.events.length}</div><div class="metric-sub">${S.events.filter(e=>e.status==='Upcoming').length} upcoming</div></div>
+    <div class="metric"><div class="metric-label">Top Ranked</div><div class="metric-value" style="font-size:15px;line-height:1.3">${players[0]?.name||'—'}</div><div class="metric-sub">${players[0]?.points||0} pts</div></div>
+  `;
+
+  const live = S.live;
+  const lv = S.liveScore;
+  document.getElementById('dash-live').innerHTML = live
+    ? `<div class="score-board">
+        <div class="match-title">${live.event} · ${live.round}</div>
+        <div class="score-teams">
+          <div class="score-team">
+            <div class="score-team-name">${live.p1}</div>
+            <div class="score-team-score">${lv.s1}</div>
+          </div>
+          <div class="score-vs">VS</div>
+          <div class="score-team" style="text-align:right">
+            <div class="score-team-name">${live.p2}</div>
+            <div class="score-team-score">${lv.s2}</div>
+          </div>
+        </div>
+      </div>`
+    : `<div class="score-board"><div style="text-align:center;padding:1.5rem 0;color:#aab;font-size:13px">No live match — go to <strong style="color:#E8B84B">Matches</strong> to start one</div></div>`;
+
+  const recent = S.matches.slice().reverse().slice(0,5);
+  document.getElementById('dash-recent').innerHTML = recent.length
+    ? recent.map(m=>`<div style="padding:8px 0;border-bottom:0.5px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:12px;gap:8px">
+        <span style="color:var(--text-tertiary);flex-shrink:0">${m.date}</span>
+        <span style="flex:1;text-align:center">${m.p1} <strong>${m.score}</strong> ${m.p2}</span>
+        <span class="badge badge-info" style="flex-shrink:0">${m.winner}</span>
+      </div>`).join('')
+    : '<div class="empty">No matches yet</div>';
+
+  document.getElementById('dash-top').innerHTML = players.slice(0,5).map((p,i)=>{
+    const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':`${i+1}`;
+    return `<tr>
+      <td style="font-size:16px">${medal}</td>
+      <td><div class="player-row">${avatarDiv(p.name,i)}<span>${p.name}</span></div></td>
+      <td style="font-size:12px;color:var(--text-secondary)">${p.country}</td>
+      <td><strong>${p.points}</strong></td>
+    </tr>`;
+  }).join('');
+
+  const upcoming = S.events.filter(e=>e.status==='Upcoming').slice(0,3);
+  document.getElementById('dash-events').innerHTML = upcoming.length
+    ? upcoming.map(e=>`<div style="padding:8px 0;border-bottom:0.5px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:13px">
+        <span>${e.name}</span>
+        <span style="display:flex;gap:6px;align-items:center">
+          <span class="tag">${e.type}</span>
+          <span style="color:var(--text-secondary)">${e.date}</span>
+        </span>
+      </div>`).join('')
+    : '<div class="empty">No upcoming events</div>';
+}
+
+// ─── PLAYERS ──────────────────────────────────────────────────────────────────
+function renderPlayers() {
+  const players = sorted();
+  document.getElementById('players-table').innerHTML = players.length
+    ? players.map((p,i)=>`<tr>
+        <td><div class="player-row">${avatarDiv(p.name,i)}<div><div style="font-weight:600">${p.name}</div></div></div></td>
+        <td>${p.country}</td>
+        <td><span class="tag">${p.category}</span></td>
+        <td>${p.wins+p.losses}</td>
+        <td style="color:var(--success-text)">${p.wins}</td>
+        <td style="color:var(--danger-text)">${p.losses}</td>
+        <td><div style="font-size:12px">${wr(p)}%</div><div class="progress-bar" style="width:70px"><div class="progress-fill" style="width:${wr(p)}%"></div></div></td>
+        <td><strong>${p.points}</strong></td>
+        <td><div class="win-bar-wrap">${formBars(p.form)}</div></td>
+        <td><button class="btn btn-danger btn-sm" onclick="deletePlayer(${p.id})"><i class="ti ti-trash"></i></button></td>
+      </tr>`).join('')
+    : '<tr><td colspan="10" class="empty">No players yet</td></tr>';
+}
+
+function deletePlayer(id) {
+  if(!confirm('Delete this player?')) return;
+  S.players = S.players.filter(p=>p.id!==id);
+  saveState();
+  renderPlayers();
+  toast('Player removed', 'ti-trash');
+}
+
+function openAddPlayer() {
+  document.getElementById('modal-body').innerHTML = `
+    <h2><i class="ti ti-user-plus"></i> Add New Player</h2>
+    <div class="form-row"><label class="form-label">Full Name</label><input type="text" id="np-name" placeholder="e.g. Somchai Rakdee" autofocus></div>
+    <div class="form-row"><label class="form-label">Country (flag + code)</label><input type="text" id="np-country" placeholder="🇹🇭 TH"></div>
+    <div class="form-row"><label class="form-label">Category</label>
+      <select id="np-cat">
+        <option>Men's Singles</option><option>Women's Singles</option>
+        <option>Men's Doubles</option><option>Women's Doubles</option><option>Mixed Doubles</option>
+      </select>
+    </div>
+    <div class="form-row"><label class="form-label">Starting Points</label><input type="number" id="np-pts" value="0" min="0"></div>
+    <div style="display:flex;gap:8px;margin-top:1.25rem">
+      <button class="btn" style="flex:1" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-accent" style="flex:1" onclick="addPlayer()"><i class="ti ti-plus"></i> Add Player</button>
+    </div>`;
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function addPlayer() {
+  const name = document.getElementById('np-name').value.trim();
+  const country = document.getElementById('np-country').value.trim();
+  const cat = document.getElementById('np-cat').value;
+  const pts = parseInt(document.getElementById('np-pts').value)||0;
+  if(!name) { alert('Enter a player name'); return; }
+  S.players.push({id:S.nextId++,name,country:country||'🌐 INT',category:cat,wins:0,losses:0,points:pts,form:[]});
+  saveState();
+  closeModal();
+  renderPlayers();
+  toast(`${name} added!`, 'ti-user-plus');
+}
+
+// ─── MATCHES ──────────────────────────────────────────────────────────────────
+function renderMatches() {
+  const names = S.players.map(p=>`<option value="${p.name}">${p.name}</option>`).join('');
+  document.getElementById('m-p1').innerHTML = names;
+  document.getElementById('m-p2').innerHTML = names;
+  if(S.players.length>1) document.getElementById('m-p2').selectedIndex=1;
+  if(S.live) renderScorer();
+
+  const count = S.matches.length;
+  document.getElementById('match-count').textContent = `${count} match${count!==1?'es':''}`;
+
+  document.getElementById('matches-table').innerHTML = S.matches.length
+    ? S.matches.slice().reverse().map(m=>`<tr>
+        <td style="color:var(--text-secondary)">${m.date}</td>
+        <td><span class="tag">${m.event}</span></td>
+        <td style="color:var(--text-tertiary)">${m.round}</td>
+        <td>${m.p1}</td>
+        <td style="font-family:monospace;font-weight:600;text-align:center">${m.score}</td>
+        <td>${m.p2}</td>
+        <td><span class="badge badge-info">${m.winner}</span></td>
+      </tr>`).join('')
+    : '<tr><td colspan="7" class="empty">No matches recorded yet</td></tr>';
+}
+
+function startMatch() {
+  const p1 = document.getElementById('m-p1').value;
+  const p2 = document.getElementById('m-p2').value;
+  const ev = document.getElementById('m-event').value;
+  const round = document.getElementById('m-round').value;
+  if(p1===p2){alert('Select two different players');return;}
+  S.live = {p1,p2,event:ev,round};
+  S.liveScore = {s1:0,s2:0};
+  saveState();
+  renderScorer();
+  toast('Match started!', 'ti-player-play');
+}
+
+function renderScorer() {
+  if(!S.live) return;
+  const {p1,p2,event:ev,round} = S.live;
+  const s = S.liveScore;
+  document.getElementById('live-scorer').innerHTML = `
+    <div style="text-align:center;margin-bottom:14px;font-size:12px;color:var(--text-secondary)">${ev} · ${round}</div>
+    <div style="display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:16px">
+      <div style="flex:1;text-align:center">
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px">${p1}</div>
+        <div class="score-ctrl">
+          <button class="score-btn" onclick="adj('s1',-1)">−</button>
+          <div class="score-num">${s.s1}</div>
+          <button class="score-btn" onclick="adj('s1',1)">+</button>
+        </div>
+      </div>
+      <div style="color:var(--text-tertiary);font-size:18px;padding:0 4px">vs</div>
+      <div style="flex:1;text-align:center">
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px">${p2}</div>
+        <div class="score-ctrl">
+          <button class="score-btn" onclick="adj('s2',-1)">−</button>
+          <div class="score-num">${s.s2}</div>
+          <button class="score-btn" onclick="adj('s2',1)">+</button>
+        </div>
+      </div>
+    </div>
+    <div style="background:var(--bg-secondary);border-radius:var(--radius-md);padding:10px;text-align:center;font-size:12px;color:var(--text-secondary);margin-bottom:12px">
+      Click + / − to adjust set score, then declare winner
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+      <button class="btn btn-primary" style="flex:1" onclick="endSet(1)"><i class="ti ti-trophy"></i> ${p1} wins set</button>
+      <button class="btn btn-primary" style="flex:1" onclick="endSet(2)"><i class="ti ti-trophy"></i> ${p2} wins set</button>
+    </div>
+    <button class="btn btn-danger btn-full" onclick="cancelMatch()"><i class="ti ti-x"></i> Cancel Match</button>
+  `;
+}
+
+function adj(side, val) {
+  S.liveScore[side] = Math.max(0, S.liveScore[side]+val);
+  saveState();
+  renderScorer();
+}
+
+function endSet(winner) {
+  if(!S.live) return;
+  const {p1,p2,event:ev,round} = S.live;
+  const s = S.liveScore;
+  const winnerName = winner===1 ? p1 : p2;
+  const loserName  = winner===1 ? p2 : p1;
+  const setScore = winner===1 ? `${s.s1}-${s.s2}` : `${s.s2}-${s.s1}`;
+
+  S.matches.push({
+    id: S.nextId++,
+    date: today(),
+    event: ev, round,
+    p1, p2,
+    score: setScore,
+    winner: winnerName,
+  });
+
+  const wp = S.players.find(p=>p.name===winnerName);
+  const lp = S.players.find(p=>p.name===loserName);
+  if(wp){ wp.wins++; wp.points+=100; wp.form=[...( wp.form||[]),'W'].slice(-5); }
+  if(lp){ lp.losses++; lp.form=[...(lp.form||[]),'L'].slice(-5); }
+
+  S.live = null; S.liveScore = {s1:0,s2:0};
+  saveState();
+  document.getElementById('live-scorer').innerHTML = `<div class="empty"><i class="ti ti-trophy" style="font-size:32px;display:block;margin-bottom:8px;color:var(--accent)"></i>Match recorded!<br><strong>${winnerName}</strong> wins 🏸<br><br><button class="btn btn-accent btn-sm" onclick="renderMatches()">Start another →</button></div>`;
+  renderMatches();
+  toast(`${winnerName} wins! +100 pts`, 'ti-trophy');
+}
+
+function cancelMatch() {
+  S.live = null; S.liveScore = {s1:0,s2:0};
+  saveState();
+  document.getElementById('live-scorer').innerHTML = `<div class="empty">Start a match to begin scoring</div>`;
+}
+
+// ─── RANKINGS ─────────────────────────────────────────────────────────────────
+function renderRankings() {
+  const cat = document.getElementById('cat-filter').value;
+  let players = sorted();
+  if(cat!=='all') players = players.filter(p=>p.category===cat);
+
+  document.getElementById('rank-metrics').innerHTML = `
+    <div class="metric"><div class="metric-label">Players Ranked</div><div class="metric-value">${players.length}</div></div>
+    <div class="metric"><div class="metric-label">Top Points</div><div class="metric-value">${players[0]?.points||0}</div></div>
+    <div class="metric"><div class="metric-label">Avg Win Rate</div><div class="metric-value">${players.length?Math.round(players.reduce((s,p)=>s+wr(p),0)/players.length):0}%</div></div>
+    <div class="metric"><div class="metric-label">Total Matches</div><div class="metric-value">${S.matches.length}</div></div>
+  `;
+
+  document.getElementById('rankings-table').innerHTML = players.length
+    ? players.map((p,i)=>{
+        const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':`<span style="color:var(--text-secondary)">#${i+1}</span>`;
+        return `<tr>
+          <td style="font-size:16px;text-align:center">${medal}</td>
+          <td><div class="player-row">${avatarDiv(p.name,i)}<strong>${p.name}</strong></div></td>
+          <td>${p.country}</td>
+          <td><span class="tag">${p.category}</span></td>
+          <td>${p.wins+p.losses}</td>
+          <td style="color:var(--success-text)">${p.wins}</td>
+          <td style="color:var(--danger-text)">${p.losses}</td>
+          <td><div style="font-size:12px">${wr(p)}%</div><div class="progress-bar" style="width:60px"><div class="progress-fill" style="width:${wr(p)}%"></div></div></td>
+          <td><strong style="font-size:15px;color:var(--accent)">${p.points}</strong></td>
+          <td><div class="win-bar-wrap">${formBars(p.form)}</div></td>
+        </tr>`;
+      }).join('')
+    : '<tr><td colspan="10" class="empty">No players in this category</td></tr>';
+}
+
+// ─── EVENTS ───────────────────────────────────────────────────────────────────
+function renderEvents() {
+  document.getElementById('events-list').innerHTML = S.events.length
+    ? S.events.map(e=>{
+        const d = new Date(e.date);
+        const day = d.getDate();
+        const mon = d.toLocaleString('en',{month:'short'}).toUpperCase();
+        const sc = e.status==='Completed'?'badge-gray':e.status==='Ongoing'?'badge-success':'badge-info';
+        return `<div class="event-card">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="event-date-box"><div class="event-date-day">${day}</div><div class="event-date-mon">${mon}</div></div>
+            <div>
+              <div style="font-weight:600;font-size:15px">${e.name}</div>
+              <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;display:flex;gap:6px;align-items:center">
+                <span class="tag">${e.type}</span>
+                <span>${e.players} players</span>
+                <span>${e.prize}</span>
+              </div>
+            </div>
+          </div>
+          <div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+            <span class="badge ${sc}">${e.status}</span>
+            <button class="btn btn-danger btn-sm" onclick="deleteEvent(${e.id})"><i class="ti ti-trash"></i></button>
+          </div>
+        </div>`;
+      }).join('')
+    : '<div class="empty">No events yet</div>';
+}
+
+function deleteEvent(id) {
+  if(!confirm('Delete this event?')) return;
+  S.events = S.events.filter(e=>e.id!==id);
+  saveState(); renderEvents();
+  toast('Event removed', 'ti-trash');
+}
+
+function openAddEvent() {
+  document.getElementById('modal-body').innerHTML = `
+    <h2><i class="ti ti-calendar-plus"></i> Add Event</h2>
+    <div class="form-row"><label class="form-label">Event Name</label><input type="text" id="ne-name" placeholder="e.g. Open Championship 2025" autofocus></div>
+    <div class="form-row"><label class="form-label">Date</label><input type="date" id="ne-date" value="${today()}"></div>
+    <div class="form-row"><label class="form-label">Type</label>
+      <select id="ne-type"><option>Open</option><option>Masters</option><option>International</option><option>Youth</option><option>Club</option><option>Friendly</option></select>
+    </div>
+    <div class="form-row"><label class="form-label">Max Players</label><input type="number" id="ne-players" value="32" min="2"></div>
+    <div class="form-row"><label class="form-label">Prize Pool</label><input type="text" id="ne-prize" placeholder="฿50,000"></div>
+    <div class="form-row"><label class="form-label">Status</label>
+      <select id="ne-status"><option>Upcoming</option><option>Ongoing</option><option>Completed</option></select>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:1.25rem">
+      <button class="btn" style="flex:1" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-accent" style="flex:1" onclick="addEvent()"><i class="ti ti-plus"></i> Add Event</button>
+    </div>`;
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function addEvent() {
+  const name = document.getElementById('ne-name').value.trim();
+  const date = document.getElementById('ne-date').value;
+  const type = document.getElementById('ne-type').value;
+  const players = parseInt(document.getElementById('ne-players').value)||0;
+  const prize = document.getElementById('ne-prize').value.trim()||'TBD';
+  const status = document.getElementById('ne-status').value;
+  if(!name||!date){alert('Fill in name and date');return;}
+  S.events.push({id:S.nextId++,name,date,type,status,players,prize});
+  saveState(); closeModal(); renderEvents();
+  toast(`${name} added!`, 'ti-calendar-plus');
+}
+
+// ─── MODAL ────────────────────────────────────────────────────────────────────
+function closeModal() { document.getElementById('modal').style.display='none'; }
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+renderDashboard();
+</script>
+</body>
+</html>
